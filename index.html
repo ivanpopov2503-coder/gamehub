@@ -1,0 +1,431 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GAMEHUB — Игры и приложения</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg:#090b12;
+  --panel:#141824;
+  --panel2:#1b2030;
+  --text:#f5f6fc;
+  --muted:#9299ac;
+  --accent:#7958ff;
+  --border:#292f42;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:Arial,sans-serif;
+}
+header{
+ position:sticky;top:0;z-index:5;
+ background:#10131fee;backdrop-filter:blur(15px);
+ border-bottom:1px solid var(--border);
+ padding:15px 5%;
+ display:flex;justify-content:space-between;
+ align-items:center;gap:12px;
+}
+.logo{font-size:24px;font-weight:900;letter-spacing:-1px}
+.logo span{color:#987dff}
+button{
+ border:0;border-radius:11px;padding:12px 17px;
+ background:var(--accent);color:white;
+ font-weight:bold;font-size:14px;cursor:pointer;
+}
+button.secondary{background:var(--panel2);border:1px solid var(--border)}
+button:disabled{opacity:.5}
+main{max-width:1100px;margin:auto;padding:25px 18px}
+.hero{
+ padding:42px 25px;border-radius:22px;
+ background:linear-gradient(125deg,#30216b,#171c38 65%,#111522);
+ border:1px solid #45377d;
+}
+.hero h1{font-size:clamp(30px,6vw,48px);margin:0 0 12px}
+.hero p{color:#c1bddc;line-height:1.6}
+.hero button{margin-top:12px}
+h2{margin:30px 0 15px}
+.nav{display:flex;gap:9px;flex-wrap:wrap;margin:24px 0}
+.nav button{background:var(--panel);border:1px solid var(--border)}
+.nav button.active{background:var(--accent)}
+.controls{display:flex;gap:10px;flex-wrap:wrap}
+input,select,textarea{
+ width:100%;padding:13px;border-radius:10px;
+ border:1px solid var(--border);background:#0e121c;
+ color:white;font-size:15px;outline:none;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+.controls input{flex:1;min-width:180px}
+.controls select{width:auto;min-width:130px}
+.grid{
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+ gap:16px;margin-top:20px;
+}
+.card{
+ background:var(--panel);border:1px solid var(--border);
+ border-radius:16px;overflow:hidden;
+}
+.cover{
+ width:100%;height:135px;object-fit:cover;
+ background:linear-gradient(135deg,#32256e,#171d37);
+}
+.cardbody{padding:15px}
+.card h3{margin:0 0 9px}
+.card p{color:var(--muted);font-size:14px;line-height:1.5}
+.tag{
+ display:inline-block;padding:5px 9px;border-radius:20px;
+ background:#29234b;color:#c6b9ff;font-size:11px;
+ margin:0 4px 9px 0;
+}
+.price{font-weight:bold;margin:12px 0}
+.empty{
+ padding:35px 15px;text-align:center;
+ background:var(--panel);border:1px dashed var(--border);
+ border-radius:15px;color:var(--muted);
+}
+.panel{
+ background:var(--panel);border:1px solid var(--border);
+ border-radius:17px;padding:20px;margin-top:20px;
+}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:13px}
+.field label{font-size:13px;color:#b9bfd0}
+.full{grid-column:1/-1}
+.hidden{display:none!important}
+#message{padding:12px;border-radius:10px;margin-top:12px;font-size:14px}
+footer{text-align:center;padding:35px;color:var(--muted);font-size:13px}
+.small{font-size:12px;color:var(--muted)}
+@media(max-width:550px){
+ header{padding:13px}
+ .logo{font-size:20px}
+ main{padding:18px 13px}
+ .hero{padding:30px 19px}
+ .formgrid{grid-template-columns:1fr}
+ .full{grid-column:auto}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">GAME<span>HUB</span></div>
+ <div id="account">
+  <button onclick="showAuth()">Войти</button>
+ </div>
+</header>
+
+<main>
+ <section class="hero">
+  <h1>Твой мир игр начинается здесь.</h1>
+  <p>Открывай новые игры, находи приложения и публикуй собственные проекты.</p>
+  <button onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">
+   Открыть каталог
+  </button>
+ </section>
+
+ <div class="nav">
+  <button class="active" onclick="setCategory('all',this)">Все</button>
+  <button onclick="setCategory('game',this)">Игры</button>
+  <button onclick="setCategory('app',this)">Приложения</button>
+  <button onclick="showPublish()">＋ Опубликовать</button>
+ </div>
+
+ <section id="catalog">
+  <h2>Каталог</h2>
+  <div class="controls">
+   <input id="search" placeholder="Поиск игр и приложений..." oninput="renderProducts()">
+   <select id="sort" onchange="renderProducts()">
+    <option value="new">Сначала новые</option>
+    <option value="cheap">Сначала дешёвые</option>
+    <option value="expensive">Сначала дорогие</option>
+   </select>
+  </div>
+  <div id="products" class="grid">
+   <div class="empty">Загружаем каталог...</div>
+  </div>
+ </section>
+
+ <section id="auth" class="panel hidden">
+  <h2>Аккаунт GAMEHUB</h2>
+  <div class="field">
+   <label>Email</label>
+   <input id="email" type="email" placeholder="name@email.com">
+  </div>
+  <div class="field">
+   <label>Пароль</label>
+   <input id="password" type="password" placeholder="Минимум 6 символов">
+  </div>
+  <div class="controls">
+   <button onclick="signUp()">Регистрация</button>
+   <button class="secondary" onclick="signIn()">Войти</button>
+  </div>
+  <div id="authMessage"></div>
+ </section>
+
+ <section id="publish" class="panel hidden">
+  <h2>Публикация проекта</h2>
+  <p class="small">Заполни информацию о своём продукте. После отправки он попадёт на модерацию.</p>
+  <div class="formgrid">
+   <div class="field full">
+    <label>Название</label>
+    <input id="pname" placeholder="Например, VOID MINER">
+   </div>
+   <div class="field">
+    <label>Тип продукта</label>
+    <select id="ptype">
+     <option value="game">Игра</option>
+     <option value="app">Приложение</option>
+    </select>
+   </div>
+   <div class="field">
+    <label>Жанр</label>
+    <input id="genre" placeholder="Экшен, симулятор...">
+   </div>
+   <div class="field full">
+    <label>Описание</label>
+    <textarea id="description" rows="4" placeholder="Расскажи о своём проекте..."></textarea>
+   </div>
+   <div class="field full">
+    <label>Ссылка на обложку (URL)</label>
+    <input id="cover" placeholder="https://...">
+   </div>
+   <div class="field full">
+    <label>Ссылка на скачивание</label>
+    <input id="download" placeholder="https://...">
+   </div>
+   <div class="field">
+    <label>Цена (0 = бесплатно)</label>
+    <input id="price" type="number" min="0" step="0.01" value="0">
+   </div>
+  </div>
+  <button onclick="publishProduct()" id="publishBtn">Отправить на проверку</button>
+  <div id="publishMessage"></div>
+ </section>
+
+ <section id="myproducts" class="panel hidden">
+  <h2>Мои публикации</h2>
+  <p class="small">Здесь отображаются твои опубликованные и ожидающие проверки проекты.</p>
+  <div id="myList"></div>
+ </section>
+</main>
+
+<footer>GAMEHUB © 2026 · Игры. Приложения. Разработчики.</footer>
+
+<script>
+// НАСТРОЙКА SUPABASE
+const SUPABASE_URL = "https://bwfcvenwgqzgywdyvgff.supabase.co";
+const SUPABASE_KEY = sb_publishable_fokhE7IMdxRGbbJse3oVgQ_qaSt9fx1;
+
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentUser = null;
+let allProducts = [];
+let category = "all";
+
+function msg(id,text){
+ document.getElementById(id).textContent=text;
+}
+
+function showAuth(){
+ document.getElementById("auth").classList.toggle("hidden");
+ document.getElementById("auth").scrollIntoView({behavior:"smooth"});
+}
+
+function showPublish(){
+ if(!currentUser){showAuth();msg("authMessage","Сначала войди или зарегистрируйся.");return;}
+ document.getElementById("publish").classList.remove("hidden");
+ document.getElementById("publish").scrollIntoView({behavior:"smooth"});
+}
+
+function setCategory(value,btn){
+ category=value;
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+ renderProducts();
+}
+
+async function signUp(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ if(!email||password.length<6){msg("authMessage","Введи email и пароль от 6 символов.");return;}
+ const {data,error}=await db.auth.signUp({email,password});
+ if(error){msg("authMessage",error.message);return;}
+ msg("authMessage",data.session?"Регистрация успешна!":"Проверь почту и подтверди регистрацию.");
+}
+
+async function signIn(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const {error}=await db.auth.signInWithPassword({email,password});
+ msg("authMessage",error?error.message:"Вход выполнен!");
+}
+
+async function signOut(){
+ await db.auth.signOut();
+}
+
+function updateAccount(){
+ const box=document.getElementById("account");
+ box.replaceChildren();
+ if(currentUser){
+  const name=document.createElement("span");
+  name.textContent=currentUser.email;
+  name.style.marginRight="10px";
+  box.append(name);
+  const btn=document.createElement("button");
+  btn.className="secondary";
+  btn.textContent="Выйти";
+  btn.onclick=signOut;
+  box.append(btn);
+  document.getElementById("myproducts").classList.remove("hidden");
+ }else{
+  const btn=document.createElement("button");
+  btn.textContent="Войти";
+  btn.onclick=showAuth;
+  box.append(btn);
+  document.getElementById("myproducts").classList.add("hidden");
+ }
+}
+
+async function loadProducts(){
+ const {data,error}=await db.from("products")
+  .select("*").order("created_at",{ascending:false});
+ if(error){
+  document.getElementById("products").textContent="Ошибка загрузки: "+error.message;
+  return;
+ }
+ allProducts=data||[];
+ renderProducts();
+ renderMyProducts();
+}
+
+function makeCard(p){
+ const card=document.createElement("article");
+ card.className="card";
+ if(p.cover_url){
+  const img=document.createElement("img");
+  img.className="cover";
+  img.src=p.cover_url;
+  img.alt=p.name;
+  img.onerror=()=>img.remove();
+  card.append(img);
+ }else{
+  const cover=document.createElement("div");
+  cover.className="cover";
+  card.append(cover);
+ }
+ const body=document.createElement("div");
+ body.className="cardbody";
+ const tag=document.createElement("span");
+ tag.className="tag";
+ tag.textContent=p.category==="game"?"ИГРА":"ПРИЛОЖЕНИЕ";
+ const title=document.createElement("h3");
+ title.textContent=p.name;
+ const desc=document.createElement("p");
+ desc.textContent=p.description||"Описание отсутствует";
+ const price=document.createElement("div");
+ price.className="price";
+ price.textContent=Number(p.price)===0?"Бесплатно":Number(p.price).toFixed(2);
+ body.append(tag,title,desc,price);
+ if(p.status==="pending"){
+  const status=document.createElement("span");
+  status.className="tag";
+  status.textContent="На модерации";
+  body.append(status);
+ }
+ if(p.status==="approved" && p.download_url){
+  const link=document.createElement("a");
+  link.href=p.download_url;
+  link.target="_blank";
+  link.rel="noopener noreferrer";
+  link.textContent="Открыть / Скачать";
+  link.style.color="#ae9aff";
+  body.append(link);
+ }
+ card.append(body);
+ return card;
+}
+
+function renderProducts(){
+ const list=document.getElementById("products");
+ list.replaceChildren();
+ const query=document.getElementById("search").value.toLowerCase();
+ let items=allProducts.filter(p=>
+  (category==="all"||p.category===category)&&
+  (p.name||"").toLowerCase().includes(query)&&
+  (p.status==="approved"||p.user_id===currentUser?.id)
+ );
+ const sort=document.getElementById("sort").value;
+ if(sort==="cheap")items.sort((a,b)=>Number(a.price)-Number(b.price));
+ if(sort==="expensive")items.sort((a,b)=>Number(b.price)-Number(a.price));
+ if(items.length===0){
+  const empty=document.createElement("div");
+  empty.className="empty";
+  empty.textContent="Пока здесь нет проектов. Будь первым!";
+  list.append(empty);
+  return;
+ }
+ items.forEach(p=>list.append(makeCard(p)));
+}
+
+function renderMyProducts(){
+ const list=document.getElementById("myList");
+ list.replaceChildren();
+ if(!currentUser)return;
+ const mine=allProducts.filter(p=>p.user_id===currentUser.id);
+ if(!mine.length){list.textContent="У тебя пока нет публикаций.";return;}
+ mine.forEach(p=>{
+  const line=document.createElement("p");
+  line.textContent=p.name+" — "+(
+   p.status==="approved"?"Одобрено":
+   p.status==="rejected"?"Отклонено":"Ожидает проверки"
+  );
+  list.append(line);
+ });
+}
+
+async function publishProduct(){
+ if(!currentUser){msg("publishMessage","Сначала войди в аккаунт.");return;}
+ const name=document.getElementById("pname").value.trim();
+ const download=document.getElementById("download").value.trim();
+ const price=Number(document.getElementById("price").value);
+ if(!name||!download){msg("publishMessage","Заполни название и ссылку на скачивание.");return;}
+ if(!Number.isFinite(price)||price<0){msg("publishMessage","Укажи корректную цену.");return;}
+ const btn=document.getElementById("publishBtn");
+ btn.disabled=true;
+ const product={
+  user_id:currentUser.id,
+  name,
+  description:document.getElementById("description").value.trim(),
+  category:document.getElementById("ptype").value,
+  genre:document.getElementById("genre").value.trim(),
+  price,
+  cover_url:document.getElementById("cover").value.trim(),
+  download_url:download,
+  status:"pending"
+ };
+ const {error}=await db.from("products").insert(product);
+ btn.disabled=false;
+ if(error){msg("publishMessage","Ошибка: "+error.message);return;}
+ msg("publishMessage","Проект отправлен на модерацию!");
+ await loadProducts();
+}
+
+db.auth.onAuthStateChange((_event,session)=>{
+ currentUser=session?.user||null;
+ updateAccount();
+ loadProducts();
+});
+
+(async()=>{
+ const {data}=await db.auth.getSession();
+ currentUser=data.session?.user||null;
+ updateAccount();
+ await loadProducts();
+})();
+</script>
+</body>
+</html>
